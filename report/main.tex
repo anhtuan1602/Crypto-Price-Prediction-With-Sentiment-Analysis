@@ -5,8 +5,8 @@
 %  Build:  pdflatex main && bibtex main && pdflatex main && pdflatex main
 %          (or: latexmk -pdf main.tex). Works on Overleaf as is.
 %
-%  Results are from the final training run (2026-11-30). Cells still
-%  waiting for values are wrapped in \prelim{...} and marked \UPDATE{...}.
+%  Results are from the final training run (2026-11-30). The \prelim and
+%  \UPDATE macros are kept for future edits; no cell uses them now.
 %  Items the author must write (full name, student ID, course details)
 %  are marked \TOFILL{...}.
 %  When everything is final, change \showupdatestrue to \showupdatesfalse
@@ -41,13 +41,13 @@
 %  Preliminary-result markers
 % ---------------------------------------------------------------------
 \newif\ifshowupdates
-\showupdatestrue   % <- set to \showupdatesfalse for the final version
+\showupdatesfalse % <- set to \showupdatesfalse for the final version
 \ifshowupdates
   \newcommand{\prelim}[1]{\colorbox{yellow!40}{#1}}
   \newcommand{\TOFILL}[1]{\par\noindent\fcolorbox{blue!60!black}{blue!5}{%
     \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small\textbf{\textcolor{blue!60!black}{TO FILL IN:}} #1}}\par\medskip}
   \newcommand{\UPDATE}[1]{\par\noindent\fcolorbox{red!70!black}{red!6}{%
-    \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small\textbf{\textcolor{red!70!black}{TO ADD FROM report.md:}} #1}}\par\medskip}
+    \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small\textbf{\textcolor{red!70!black}{TO ADD:}} #1}}\par\medskip}
 \else
   \newcommand{\prelim}[1]{#1}
   \newcommand{\UPDATE}[1]{}
@@ -149,7 +149,8 @@ help. A random forest reached a test direction accuracy of 44.2\% with
 technical features alone and the same 44.2\% with news added. The best
 feature set reached 49.4\%. The information coefficient was negative for every
 feature set ($-0.10$ to $-0.16$) and $R^2$ was about $-0.03$. None of these
-differs significantly from chance on 77 test samples. A fee-aware trading
+differs significantly from chance on 77 test samples, and every model had a
+larger error than simply predicting no change. A fee-aware trading
 rule made no trades, because predicted moves never exceeded the 0.2\%
 round-trip cost. An earlier, smaller run had suggested large gains from news,
 which did not hold up with more data. We present the system as a sound,
@@ -554,7 +555,35 @@ free tier:
   \item \textbf{Security.} The API key is sent in a request header, never in
         the URL, and is redacted from logs.
 \end{itemize}
-\UPDATE{Final article count and the share scored by Gemini versus the lexicon fallback (\code{cryptosent stats}). The first run's 1,868 articles (26--28 November) were all scored by Gemini.}
+Between 26 and 30 November 2026 the system collected 2,533 unique articles,
+and all of them were scored by Gemini, so the lexicon fallback was never
+needed in the final data. The articles came from about 80 publishers, because
+CoinMarketCap aggregates many outlets in addition to the RSS feeds. The largest
+sources were Crypto Briefing (375 articles), BitcoinWorld (321 under two
+names), Crypto Daily (256), crypto.news (131) and CryptoPotato (104).
+
+\begin{table}[H]
+\centering
+\caption{Articles collected per day (UTC)}
+\label{tab:perday}
+\begin{tabular}{lr}
+  \toprule
+  \textbf{Day} & \textbf{Articles} \\
+  \midrule
+  26 Nov 2026 (from 16:18) & 378 \\
+  27 Nov 2026 & 1,243 \\
+  28 Nov 2026 & 372 \\
+  29 Nov 2026 & 420 \\
+  30 Nov 2026 (until about 06:45) & 120 \\
+  \midrule
+  \textbf{Total} & \textbf{2,533} \\
+  \bottomrule
+\end{tabular}
+\end{table}
+The peak on 27 November coincides with the addition of new RSS feeds that
+morning, whose first crawl probably delivered each feed's recent backlog
+once. After that, volume settled at
+about 400 articles a day.
 
 \subsection{NLP Features}
 For each article we also compute 15 NLP features with NLTK
@@ -637,8 +666,10 @@ Hyperparameters are deliberately conservative for a small, noisy dataset
         (5 samples) separates the development and test periods, so no
         training sample's windows overlap a test sample's.
   \item \textbf{Model selection.} Expanding-window walk-forward
-        cross-validation on the development period (5 folds, each with the
-        same embargo) \citep{lopezdeprado2018advances}. The model with the
+        cross-validation on the development period, with the same embargo
+        before each validation block \citep{lopezdeprado2018advances}. Up to
+        5 folds are formed, and folds with fewer than 50 training samples are
+        skipped, so the final run used 3 folds. The model with the
         lowest mean validation MAE is selected.
   \item \textbf{Ablation.} The selected model is trained on four feature
         sets: \code{technical_only}, \code{news_only} (sentiment and NLP),
@@ -684,7 +715,7 @@ skill has a direction accuracy near 50\% and an IC near 0.
   \textbf{Item} & \textbf{Value} \\
   \midrule
   Training data start (first live crawl) & 26 Nov 2026, 16:18 UTC \\
-  Articles collected and scored & \prelim{TBD} \\
+  Articles collected and scored by Gemini & 2,533 \\
   Price history loaded (Binance 1m) & 90 days \\
   Labelled samples (10-minute grid) & 517 \\
   Development samples (walk-forward CV) & 435 \\
@@ -699,7 +730,6 @@ The development period runs from 26 November 16:20 to 29 November 16:40 UTC
 evening through the night, when few articles are published. The development set, the test set and the
 5-sample embargo account for all 517 samples.
 
-\UPDATE{Article count and the share scored by Gemini (\code{cryptosent stats}), and a target distribution table (\code{report.json}, key \code{target_stats}).}
 
 \section{Model Selection}
 Among ridge regression, random forest, gradient boosting and LightGBM, the
@@ -726,7 +756,32 @@ The random forest also had the lowest test MAE, so the selection was
 consistent. The two boosting models reached a direction accuracy of 51.9\%
 (40 of 77), but with larger errors and a negative IC.
 
-\UPDATE{Optional: add the walk-forward CV table (mean $\pm$ std of MAE, $R^2$ and direction accuracy per model) from the ``Walk-forward CV'' section of \code{report.md}.}
+Table~\ref{tab:cv} shows the walk-forward results on the development
+period. All models had a negative mean validation $R^2$, and their direction
+accuracies (49--56\%) were within the noise of three folds.
+
+\begin{table}[H]
+\centering
+\caption{Walk-forward cross-validation on the development period (3 folds, mean $\pm$ std)}
+\label{tab:cv}
+\begin{tabular}{llcc}
+  \toprule
+  & \textbf{MAE} & $\mathbf{R^2}$ & \textbf{Dir.\ acc.} \\
+  \midrule
+  \multicolumn{4}{l}{\emph{Models, technical + news features}} \\
+  Ridge             & $0.1060 \pm 0.0167$ & $-0.074 \pm 0.059$ & 48.7\% \\
+  Random forest     & $0.1019 \pm 0.0175$ & $-0.006 \pm 0.017$ & 52.5\% \\
+  Gradient boosting & $0.1219 \pm 0.0142$ & $-0.234 \pm 0.133$ & 50.2\% \\
+  LightGBM          & $0.1105 \pm 0.0175$ & $-0.124 \pm 0.195$ & 54.0\% \\
+  \midrule
+  \multicolumn{4}{l}{\emph{Random forest, by feature set}} \\
+  Technical only    & $0.1033 \pm 0.0179$ & $-0.026 \pm 0.018$ & 53.6\% \\
+  News only         & $0.1023 \pm 0.0173$ & $-0.005 \pm 0.039$ & 55.9\% \\
+  Technical + news  & $0.1019 \pm 0.0175$ & $-0.006 \pm 0.017$ & 52.5\% \\
+  All + time        & $0.1018 \pm 0.0174$ & $-0.006 \pm 0.025$ & 51.0\% \\
+  \bottomrule
+\end{tabular}
+\end{table}
 
 \section{Ablation Study}\label{sec:results}
 Table~\ref{tab:ablation} is the central result: the selected random forest,
@@ -748,7 +803,28 @@ with the same split and preprocessing, trained on four feature sets.
 \end{tabular}
 \end{table}
 
-\UPDATE{Add the naive baselines (no change, train mean, AR(1), momentum) from the ``Held-out test set'' table of \code{report.md} as extra rows.}
+\begin{table}[H]
+\centering
+\caption{Naive baselines on the same test period ($n=77$)}
+\label{tab:baselines}
+\begin{tabular}{lccccc}
+  \toprule
+  \textbf{Baseline} & \textbf{MAE} & \textbf{RMSE} & $\mathbf{R^2}$ & \textbf{Dir.\ acc.} & \textbf{IC} \\
+  \midrule
+  No change (predict 0)      & 0.1787 & 0.2641 & $-0.000$ & --     & --        \\
+  Training mean              & 0.1787 & 0.2642 & $-0.000$ & 49.4\% & --        \\
+  AR(1) on last return       & 0.1787 & 0.2642 & $-0.000$ & 49.4\% & $-0.037$ \\
+  Momentum sign              & 0.2291 & 0.2871 & $-0.182$ & 40.3\% & $-0.058$ \\
+  \bottomrule
+\end{tabular}
+\end{table}
+The no-change, training-mean and AR(1) baselines all predict values close to
+zero and have the lowest errors of any method (MAE 0.1787). Every learned
+model, with or without news, did slightly worse than predicting no change.
+The training mean was positive, so it always predicted a rise. Its direction
+accuracy of 49.4\% is simply the share of test windows in which the price rose
+(38 of 77). The news-only model matched this rate, which suggests that it
+mostly predicted rises as well.
 
 \paragraph{Interpretation.} At the 10-minute horizon, none of the feature
 sets has predictive skill on the test period. Direction accuracy is between
@@ -762,6 +838,13 @@ errors, but the improvement is in the third decimal place. The four feature
 sets give almost identical MAE and RMSE because the random forest predicts
 values close to the training mean. Its errors are therefore driven by
 the size of the real moves, not by the features.
+
+The development period told a slightly different story
+(Table~
+ef{tab:cv}): there, news-only features had the best validation
+direction accuracy (55.9\%) and $R^2$ ($-0.005$). That small advantage did
+not carry over to the later test period. This pattern is typical of noise or a
+change of regime, not of a stable signal.
 
 \paragraph{Statistical uncertainty.} With 77 test samples, the standard error
 of a direction accuracy around 50\% is about 5.7 percentage points. The 95\%
@@ -794,19 +877,59 @@ should not be trusted on its own.
   \textbf{Check} & \textbf{Metric} & \textbf{Result} \\
   \midrule
   Leakage audit & violations / samples audited & 0 / 517 \\
-  Target autocorrelation & $\rho_1, \rho_2, \rho_3$ & \prelim{TBD} \\
-  Permutation test & test $R^2$ with shuffled training target & \prelim{TBD} \\
-  Memorisation & training $R^2$ of the selected model & \prelim{TBD} \\
+  Target autocorrelation & $\rho_1, \rho_2, \rho_3$ & 0.050, 0.006, 0.011 \\
+  Permutation test & test $R^2$ with shuffled training target & $-0.005$ \\
+  Memorisation & training $R^2$ of the selected model & 0.121 \\
   \bottomrule
 \end{tabular}
 \end{table}
-Training stops when the audit finds a violation, so the completed run implies
-zero violations.
-
-\UPDATE{Fill in from the ``Sanity checks'' section of \code{report.md}.}
+\begin{itemize}
+  \item \textbf{Leakage audit.} All four checks (no article at or after $t$,
+        no price feature after $t$, target starting after the lag, correct
+        target length) found 0 violations in 517 samples.
+  \item \textbf{Autocorrelation.} Consecutive 10-minute returns are almost
+        uncorrelated ($\rho_1 = 0.05$), so even a perfect momentum model could
+        explain at most $\rho_1^2 \approx 0.3\%$ of the variance.
+  \item \textbf{Permutation test.} With a shuffled training target the
+        model's test $R^2$ was $-0.005$. The real model ($-0.036$) did no
+        better than this, confirming that it learnt no transferable signal.
+  \item \textbf{Memorisation.} A training $R^2$ of 0.12 shows that the
+        regularised random forest did not memorise the development data, so
+        the poor test results are not caused by overfitting in the usual sense.
+\end{itemize}
 
 \section{Feature Importance}
-\UPDATE{Add the top 10--15 features of the final model (\code{report.md}, ``Top features'') as a table, with one sentence on whether price, sentiment or attention features rank highest. With no test skill, the ranking only shows what the model relied on during training.}
+\begin{table}[H]
+\centering
+\caption{Top 15 features of the final random forest (technical + news)}
+\label{tab:importance}
+\begin{tabular}{rllc}
+  \toprule
+  \textbf{\#} & \textbf{Feature} & \textbf{Group} & \textbf{Importance} \\
+  \midrule
+  1  & \code{volatility_20}          & Technical & 0.049 \\
+  2  & \code{nlp_sum_question_count} & NLP       & 0.040 \\
+  3  & \code{sent_frac_neutral}      & Sentiment & 0.035 \\
+  4  & \code{sent_mean}              & Sentiment & 0.034 \\
+  5  & \code{nlp_sum_ne_org_count}   & NLP       & 0.033 \\
+  6  & \code{return_3}               & Technical & 0.032 \\
+  7  & \code{log_volume}             & Technical & 0.030 \\
+  8  & \code{sent_n_articles}        & Sentiment & 0.027 \\
+  9  & \code{sent_frac_manipulation} & Sentiment & 0.027 \\
+  10 & \code{bb_upper_dist}          & Technical & 0.027 \\
+  11 & \code{return_5}               & Technical & 0.026 \\
+  12 & \code{sent_n_manipulation}    & Sentiment & 0.024 \\
+  13 & \code{nlp_sum_word_count}     & NLP       & 0.024 \\
+  14 & \code{sent_frac_bullish}      & Sentiment & 0.023 \\
+  15 & \code{sent_mean_6h}           & Sentiment & 0.023 \\
+  \bottomrule
+\end{tabular}
+\end{table}
+Ten of the top 15 features come from news (seven sentiment, three NLP) and
+five from prices. The importances are flat, between 0.023 and 0.049, and no
+feature dominates. The model used news features as much as price features
+during training, but since it has no skill on the test period, this ranking
+only shows what the model relied on, not what predicts the price.
 
 \section{Practical Validation}
 A simple fee-aware rule was tested on the test period: go long if the
@@ -814,9 +937,10 @@ prediction exceeds the round-trip fee (0.2\%, i.e.\ 0.1\% per side), short if
 it is below $-0.2\%$, and stay flat otherwise, using non-overlapping trades.
 The rule made 0 trades in 77 periods, while buy-and-hold gained 0.28\% over the
 same hours. The reason is structural: predicted 10-minute moves are much
-smaller than 0.2\%, so no prediction clears the cost threshold. Given the
-results above, trading on the predictions would not have been profitable even
-without fees.
+smaller than 0.2\%, so no prediction clears the cost threshold. Two variants
+confirm that this was the right outcome. Trading the sign of every prediction
+without fees lost 3.37\% over 77 trades (44\% winning trades), and with fees
+it lost 18.77\%.
 
 \section{Dashboard}
 Figure~\ref{fig:dashboard} shows the FastAPI dashboard, which displays the
