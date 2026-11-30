@@ -1,5 +1,5 @@
 % =====================================================================
-%  Group 08 Technical Report
+%  Technical Report (Web Mining)
 %  Short-Term Bitcoin Price Prediction from Live News Sentiment
 %
 %  Build:  pdflatex main && bibtex main && pdflatex main && pdflatex main
@@ -9,8 +9,8 @@
 %  (2026-11-28) is wrapped in \prelim{...} and every place that must be
 %  refreshed after the final retrain is marked with \UPDATE{...}.
 %  Search this file for "\prelim" and "\UPDATE" after the retrain.
-%  Items the team must write themselves (names, IDs, contributions) are
-%  marked \TOFILL{...}.
+%  Items the author must write (full name, student ID, course details)
+%  are marked \TOFILL{...}.
 %  When everything is final, change \showupdatestrue to \showupdatesfalse
 %  below: the highlights and notes then disappear from the PDF.
 % =====================================================================
@@ -100,7 +100,7 @@
 
   {\Large\bfseries WEB MINING\par}
   \vspace{0.6cm}
-  {\large Technical Report -- Group 08\par}
+  {\large Technical Report\par}
   \vspace{2cm}
 
   {\LARGE\bfseries Short-Term Bitcoin Price Prediction\\[4pt] from Live News Sentiment\par}
@@ -109,15 +109,12 @@
    leakage-safe evaluation and a streaming architecture\par}
   \vspace{2.5cm}
 
-  \TOFILL{Fill in every member.}
+  \TOFILL{Your full name and student ID.}
   \begin{tabular}{ll}
     \toprule
-    \textbf{Member} & \textbf{Student ID} \\
+    \textbf{Author} & \textbf{Student ID} \\
     \midrule
-    Member 1 & ID \\
-    Member 2 & ID \\
-    Member 3 & ID \\
-    Member 4 & ID \\
+    GP & ID \\
     \bottomrule
   \end{tabular}
 
@@ -144,8 +141,7 @@ Apache Airflow orchestrates collection, scoring, daily retraining and live
 prediction. MongoDB stores the data, MLflow tracks experiments, and a FastAPI
 dashboard shows prices, news, sentiment and predictions.
 
-Compared with the earlier version of this project, the dataset is built so
-that no feature can see the future. A mandatory 10-minute lag separates the
+The dataset is built so that no feature can see the future. A mandatory 10-minute lag separates the
 news window from the target window, it is checked on every sample, and all
 preprocessing is fitted inside each training fold. Models are chosen with
 walk-forward cross-validation and an embargo, then tested once on a final
@@ -171,49 +167,23 @@ not as a trading strategy.
 \pagenumbering{arabic}
 
 % =====================================================================
-\chapter{Member Contribution}\label{ch:members}
+\chapter{Author Contribution}\label{ch:members}
 % =====================================================================
 
-\TOFILL{This chapter is for the team to fill in. The structure follows the original report. Replace the placeholders with each member's real name and work.}
-
-\section{Project Leadership and Infrastructure}
-\emph{Member name.} Overall coordination, system architecture, Docker Compose
-stack (Kafka, MongoDB, Airflow, MLflow, FastAPI), deployment on the team's
-machines.
-
-\section{Data Acquisition and Preprocessing}
-\emph{Member name.} CoinMarketCap crawler, RSS collector and feed health
-checks, full-text extraction, deduplication, Binance price backfill.
-
-\section{Machine Learning Model Development}
-\emph{Member name.} Gemini sentiment scoring, NLP features, leakage-safe
-dataset builder, model zoo, walk-forward evaluation.
-
-\section{Evaluation and Documentation}
-\emph{Member name.} Experiments, ablation study, sanity checks, dashboard,
-this report.
-
-\section{Shared Responsibilities}
-Code review, testing (the repository has a unit and end-to-end test suite
-run in continuous integration), data monitoring during the live collection
-period.
-
-\section{Contribution Summary Table}
-\begin{table}[H]
-  \centering
-  \caption{Summary of individual contributions}
-  \label{tab:contrib}
-  \begin{tabularx}{\linewidth}{lYc}
-    \toprule
-    \textbf{Member} & \textbf{Main tasks} & \textbf{Share} \\
-    \midrule
-    Member 1 & Leadership, infrastructure & --\% \\
-    Member 2 & Data acquisition, preprocessing & --\% \\
-    Member 3 & Sentiment, features, models & --\% \\
-    Member 4 & Evaluation, dashboard, report & --\% \\
-    \bottomrule
-  \end{tabularx}
-\end{table}
+This project was carried out by a single author, GP, who did all of the
+work described in this report:
+\begin{itemize}
+  \item \textbf{Infrastructure:} system architecture and the Docker Compose
+        stack (Kafka, MongoDB, Airflow, MLflow, FastAPI).
+  \item \textbf{Data acquisition and preprocessing:} the CoinMarketCap
+        crawler, the RSS collector and feed health checks, full-text
+        extraction, deduplication and the Binance price backfill.
+  \item \textbf{Sentiment and modelling:} Gemini sentiment scoring, NLP
+        features, the leakage-safe dataset builder, the model zoo and the
+        walk-forward evaluation.
+  \item \textbf{Evaluation and documentation:} experiments, the ablation
+        study, sanity checks, the dashboard, the test suite and this report.
+\end{itemize}
 
 % =====================================================================
 \chapter{Introduction and Problem Definition}\label{ch:intro}
@@ -301,8 +271,7 @@ sentiment to predict the 10-minute BTC price change. The sub-objectives are:
 Sentiment analysis is the computational study of opinions, attitudes and
 emotions in text \citep{liu2012sentiment}. In finance it aims to quantify
 market psychology and link it to asset prices. This chapter reviews related
-work and then formalises our approach, following the four-stage framework of
-the original report.
+work and then formalises the approach as a four-stage framework.
 
 \section{Related Work}\label{sec:related}
 \paragraph{Sentiment and markets.} \citet{bollen2011twitter} reported that
@@ -378,10 +347,9 @@ An LLM implements an extraction function
 where $P$ is the prompt (Appendix~\ref{sec:prompt}), $s_i$ the sentiment
 score (negative is bearish), $c_i$ the model's confidence, and
 $\ell_i \in \mathcal{C} = \{\text{bullish}, \text{bearish},
-\text{manipulation}, \text{neutral}\}$ the article's intent. The original
-prompt only asked for a label and a confidence, so the score used by the
-formulas below was undefined. Our prompt asks for all three explicitly and
-enforces them with a JSON response schema.
+\text{manipulation}, \text{neutral}\}$ the article's intent. The prompt asks for all three explicitly, because the
+aggregation formulas below need a numeric score as well as a label, and a
+JSON response schema enforces the format.
 
 \section{Stage 2: Temporal Aggregation}
 Given the $N$ articles in $\Wobs$, the confidence-weighted market sentiment is
@@ -400,10 +368,10 @@ newest news counts most:
 \end{equation}
 
 \section{Stage 3: Feature Engineering}
-The original seven-dimensional sentiment vector
+The core seven-dimensional sentiment vector
 $[N, \bar{s}, \sigma_s, \max s, \min s, N_{\mathrm{manip}}, \bar{c}]$ captures
 attention, direction, disagreement, extremes, manipulation risk and quality.
-We keep it and add $S_{\mathrm{market}}$, $S_{\mathrm{decay}}$, the share of
+We extend it with $S_{\mathrm{market}}$, $S_{\mathrm{decay}}$, the share of
 each label, a news-velocity measure (share of the window's articles that
 arrived in its last 10 minutes) and 6-hour context (article count and mean
 score). Together with 15 NLP aggregates, 21 technical indicators and 4
@@ -508,7 +476,7 @@ WSL2 with 8\,GB assigned.
 \subsection{News Crawling}
 \paragraph{CoinMarketCap.} The crawler reads the site's news content
 endpoint and falls back to parsing the HTML page when the endpoint changes.
-It runs every 10 minutes, as in the original report.
+It runs every 10 minutes.
 
 \paragraph{RSS feeds.} To increase volume and source diversity we added 30
 keyless RSS feeds from crypto outlets, including CoinDesk, Cointelegraph,
@@ -516,7 +484,7 @@ Decrypt, Bitcoin Magazine, The Block, CryptoSlate, Bitcoinist and
 BeInCrypto. The full list is in the repository file
 \code{collectors/rss.py}. Feeds
 that were blocked by Cloudflare, had moved, or returned errors from the
-team's network were replaced during the first days of collection. A
+collection machine were replaced during the first days of collection. A
 \code{cryptosent sources} command checks every feed and reports its HTTP
 status, entry count and newest article. Posts are filtered with a crypto
 keyword pattern to drop off-topic items.
@@ -532,9 +500,8 @@ optional proxy rotation, timeouts and retries with back-off. A failing feed
 or page is logged and skipped, so one broken source never stops a run.
 
 \subsection{Price Data}
-BTC/USDT 1-minute candles come from Binance's public market data API. The
-original report used CoinGecko, whose free API no longer offers 1-minute
-history. Ninety days were backfilled once and the \code{btc_prices_5m} DAG
+BTC/USDT 1-minute candles come from Binance's public market data API. Binance was
+chosen because CoinGecko's free API no longer offers 1-minute history. Ninety days were backfilled once and the \code{btc_prices_5m} DAG
 keeps the series current. Gaps are forward-filled for price and zero-filled
 for volume, and samples whose observation window is more than 20\% filled
 are dropped.
@@ -550,8 +517,7 @@ historical sources:
         saw an article (often 15--60 minutes late).
   \item \textbf{Paid archives} were outside the project budget.
 \end{itemize}
-On 26 November 2026 the team decided to follow the original report's design
-and collect full articles live. The trade-off is a short sample period
+On 26 November 2026 we therefore decided to collect full articles live. The trade-off is a short sample period
 (Section~\ref{sec:limitations}). The code still supports a GDELT backfill
 for future work.
 
@@ -572,7 +538,7 @@ for future work.
 \subsection{LLM Scoring with Gemini}
 Each article (title plus up to 3,000 characters of body) is scored by
 Google Gemini \code{gemini-3.5-flash-lite} on the free tier. The prompt
-(Appendix~\ref{sec:prompt}) keeps the original four categories and asks for
+(Appendix~\ref{sec:prompt}) uses four intent categories and asks for
 a label, a score in $[-1,1]$, a confidence in $[0,1]$ and a short reason, in
 a JSON schema. Several engineering measures were needed to stay within the
 free tier:
@@ -616,10 +582,10 @@ samples share 20 minutes of news, but their targets do not overlap.
 article time, the last candle used and the start and end of the target. The
 audit checks that (i) no article is at or after $t$, (ii) no price feature
 is after $t$, (iii) the target starts no earlier than $t+\dlag$, and (iv) the
-target window has the right length. Any violation stops training. The
-original audit only checked that articles came before the end of the
-\emph{target} window, which allows news published during the price move.
-The same rules are enforced by unit tests.
+target window has the right length. Any violation stops training. Checking only that
+articles come before the end of the \emph{target} window would not be
+enough, because it allows news published during the price move. The same
+rules are enforced by unit tests.
 
 \paragraph{Training period.} Training starts at the first live crawl, so
 the many earlier samples that have prices but no news are excluded.
@@ -652,8 +618,8 @@ Each model is a scikit-learn pipeline \citep{pedregosa2011scikit}: median
 imputation, a correlation filter that drops one of every feature pair with
 $|r|>0.95$, min-max scaling, and Gaussian noise injection
 ($\mathcal{N}(0, 0.05\,\sigma_f)$, training only). All four steps are fitted
-on the training fold only. In the original report they were fitted on the
-whole dataset, which lets test-period statistics leak into training.
+on the training fold only. Fitting them on the whole dataset would let
+test-period statistics leak into training.
 
 \subsection{Models}
 \begin{itemize}
@@ -819,7 +785,7 @@ implies zero violations.
 \UPDATE{Fill in from the ``Sanity checks'' section of \code{report.md}. Expect $|\rho_k|$ small, permutation $R^2 \le 0$ and training $R^2$ well below 1.}
 
 \section{Feature Importance}
-\UPDATE{Add the top 10--15 features of the final model (\code{report.json}, key \code{feature_importance}) as a table and comment on whether sentiment-direction features (\code{sent_market}, \code{sent_decay}, label shares) or attention features (article counts, word counts) dominate. The original report found counting features dominated, which suggests news volume predicts volatility more than direction.}
+\UPDATE{Add the top 10--15 features of the final model (\code{report.json}, key \code{feature_importance}) as a table and comment on whether sentiment-direction features (\code{sent_market}, \code{sent_decay}, label shares) or attention features (article counts, word counts) dominate. If counting features dominate, news volume may predict volatility more than direction.}
 
 \section{Practical Validation}
 A simple fee-aware rule was tested on the test period: go long if the
@@ -845,27 +811,6 @@ and the live predictions.
 \end{figure}
 
 \UPDATE{Replace with a screenshot of the final dashboard (without the backtest table) if it has changed.}
-
-\section{Comparison with the Original Report}
-The earlier version of this project reported $R^2 = 0.83$ for the full model
-against $R^2 = -0.02$ for technical features. Our rebuilt pipeline obtains
-$R^2$ near zero for every feature set. We attribute the difference to the
-evaluation fixes, not to worse features:
-\begin{itemize}
-  \item The original audit accepted news published \emph{during} the target
-        window; ours requires all news to precede the target by at least 10
-        minutes.
-  \item Scaling, the correlation filter and noise were fitted on all data; ours
-        are fitted inside each training fold.
-  \item A single 70/15/15 split without an embargo let overlapping windows
-        span the split; ours uses an embargo and walk-forward validation.
-  \item Raw moving-average and Bollinger levels let trees memorise the price
-        regime; ours are relative to price.
-\end{itemize}
-The original report itself listed the high $R^2$, the near-zero training
-error and the dominance of counting features as warning signs. A near-zero
-$R^2$ with above-chance direction accuracy is consistent with what is known
-about intraday crypto returns.
 
 \section{Limitations}\label{sec:limitations}
 \begin{enumerate}

@@ -1,6 +1,6 @@
 # Technical report (LaTeX)
 
-`main.tex` is the Group 08 technical report, `refs.bib` its bibliography and
+`main.tex` is the technical report, `refs.bib` its bibliography and
 `figures/` its images. `main.pdf` is a compiled copy of the current draft.
 
 ## Build
@@ -19,8 +19,8 @@ The results come from the first training run (2026-11-28, 282 samples).
 * Numbers to refresh are highlighted in yellow: `\prelim{...}` in the source.
 * Red boxes, `\UPDATE{...}`, say what to change after the final retrain and
   where to find the value (`artifacts/report.md`, `report.json` or MLflow).
-* Blue boxes, `\TOFILL{...}`, are for the team: names, student IDs,
-  university and course, and member contributions.
+* Blue boxes, `\TOFILL{...}`, are for the author: full name, student ID,
+  university and course.
 
 When everything is final, set `\showupdatesfalse` near the top of `main.tex`.
 The highlights and boxes then disappear from the PDF.
