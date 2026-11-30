@@ -14,7 +14,8 @@ On Overleaf, upload the whole `report/` folder and compile `main.tex` with pdfLa
 
 ## Before submitting
 
-The results come from the first training run (2026-11-28, 282 samples).
+The results come from the final training run (2026-11-30, 517 samples).
+A few cells still wait for values from `artifacts/report.md`.
 
 * Numbers to refresh are highlighted in yellow: `\prelim{...}` in the source.
 * Red boxes, `\UPDATE{...}`, say what to change after the final retrain and

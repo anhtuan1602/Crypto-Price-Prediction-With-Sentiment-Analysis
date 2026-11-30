@@ -5,10 +5,8 @@
 %  Build:  pdflatex main && bibtex main && pdflatex main && pdflatex main
 %          (or: latexmk -pdf main.tex). Works on Overleaf as is.
 %
-%  PRELIMINARY NUMBERS: every result from the first training run
-%  (2026-11-28) is wrapped in \prelim{...} and every place that must be
-%  refreshed after the final retrain is marked with \UPDATE{...}.
-%  Search this file for "\prelim" and "\UPDATE" after the retrain.
+%  Results are from the final training run (2026-11-30). Cells still
+%  waiting for values are wrapped in \prelim{...} and marked \UPDATE{...}.
 %  Items the author must write (full name, student ID, course details)
 %  are marked \TOFILL{...}.
 %  When everything is final, change \showupdatestrue to \showupdatesfalse
@@ -49,7 +47,7 @@
   \newcommand{\TOFILL}[1]{\par\noindent\fcolorbox{blue!60!black}{blue!5}{%
     \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small\textbf{\textcolor{blue!60!black}{TO FILL IN:}} #1}}\par\medskip}
   \newcommand{\UPDATE}[1]{\par\noindent\fcolorbox{red!70!black}{red!6}{%
-    \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small\textbf{\textcolor{red!70!black}{UPDATE AFTER FINAL RETRAIN:}} #1}}\par\medskip}
+    \parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{\small\textbf{\textcolor{red!70!black}{TO ADD FROM report.md:}} #1}}\par\medskip}
 \else
   \newcommand{\prelim}[1]{#1}
   \newcommand{\UPDATE}[1]{}
@@ -145,19 +143,19 @@ The dataset is built so that no feature can see the future. A mandatory 10-minut
 news window from the target window, it is checked on every sample, and all
 preprocessing is fitted inside each training fold. Models are chosen with
 walk-forward cross-validation and an embargo, then tested once on a final
-held-out period. On a first run with \prelim{282} samples built from
-\prelim{1,868} Gemini-scored articles collected between 26 and 28 November
-2026, a random forest using technical features alone reached a test
-direction accuracy of \prelim{52\%}. Adding news features raised it to
-\prelim{about 62\%}, and adding time-of-day features to \prelim{67\%}. The
-information coefficient rose from \prelim{0.11} to \prelim{0.30--0.38}, while
-$R^2$ stayed close to zero. With only \prelim{42} test samples, these
-gains are encouraging but not yet statistically conclusive, and a
-fee-aware trading rule made no trades. We therefore present the system as a
-sound, reproducible framework for testing the news-sentiment hypothesis,
-not as a trading strategy.
-
-\UPDATE{Replace every highlighted number in the abstract with the final retrain results (Section~\ref{sec:results}).}
+held-out period. The final run used 517 samples built from news collected
+live between 26 and 30 November 2026. At this horizon news sentiment did not
+help. A random forest reached a test direction accuracy of 44.2\% with
+technical features alone and the same 44.2\% with news added. The best
+feature set reached 49.4\%. The information coefficient was negative for every
+feature set ($-0.10$ to $-0.16$) and $R^2$ was about $-0.03$. None of these
+differs significantly from chance on 77 test samples. A fee-aware trading
+rule made no trades, because predicted moves never exceeded the 0.2\%
+round-trip cost. An earlier, smaller run had suggested large gains from news,
+which did not hold up with more data. We present the system as a sound,
+reproducible framework for testing the news-sentiment hypothesis. Its first
+answer is negative for 10-minute Bitcoin returns, and longer horizons remain
+to be tested.
 
 \tableofcontents
 \listoffigures
@@ -556,10 +554,7 @@ free tier:
   \item \textbf{Security.} The API key is sent in a request header, never in
         the URL, and is redacted from logs.
 \end{itemize}
-\prelim{All 1,868} articles collected in the first run were scored by
-Gemini.
-
-\UPDATE{Final article count, date range and the share scored by Gemini versus the lexicon fallback (\code{cryptosent stats}).}
+\UPDATE{Final article count and the share scored by Gemini versus the lexicon fallback (\code{cryptosent stats}). The first run's 1,868 articles (26--28 November) were all scored by Gemini.}
 
 \subsection{NLP Features}
 For each article we also compute 15 NLP features with NLTK
@@ -661,7 +656,8 @@ Hyperparameters are deliberately conservative for a small, noisy dataset
 \chapter{Evaluation}\label{ch:eval}
 % =====================================================================
 
-\UPDATE{All numbers in this chapter come from the first training run on 2026-11-28. Re-run \code{train_daily} (or \code{cryptosent train}) after the final collection day and copy the values from \code{artifacts/report.md} or MLflow into the highlighted cells. Then re-check that the text still matches the numbers.}
+All results in this chapter come from the final training run on
+30 November 2026, made with \code{cryptosent train} and logged to MLflow.
 
 \section{Metrics}
 For $n$ test samples with targets $y_i$ and predictions $\hat{y}_i$:
@@ -675,128 +671,152 @@ For $n$ test samples with targets $y_i$ and predictions $\hat{y}_i$:
 \end{align}
 For 10-minute returns, $R^2$ near zero is expected even for a useful model,
 because most of the variance is noise. Direction accuracy and IC measure
-whether the model ranks and signs outcomes better than chance.
+whether the model signs and ranks outcomes better than chance. A model with no
+skill has a direction accuracy near 50\% and an IC near 0.
 
 \section{Dataset Statistics}
 \begin{table}[H]
 \centering
-\caption{Dataset of the first training run}
+\caption{Dataset of the final training run}
 \label{tab:datastats}
 \begin{tabular}{lr}
   \toprule
   \textbf{Item} & \textbf{Value} \\
   \midrule
-  News collection period & \prelim{26--28 Nov 2026} \\
-  Articles collected and scored by Gemini & \prelim{1,868} \\
+  Training data start (first live crawl) & 26 Nov 2026, 16:18 UTC \\
+  Articles collected and scored & \prelim{TBD} \\
   Price history loaded (Binance 1m) & 90 days \\
-  Labelled samples (10-minute grid) & \prelim{282} \\
-  Development samples (walk-forward CV) & \prelim{235} \\
-  Embargo gap & \prelim{5} \\
-  Test samples (final holdout) & \prelim{42} \\
+  Labelled samples (10-minute grid) & 517 \\
+  Development samples (walk-forward CV) & 435 \\
+  Embargo gap (50 minutes) & 5 \\
+  Test samples (final holdout) & 77 \\
+  Test period & 29 Nov 17:40 -- 30 Nov 06:20 UTC \\
   \bottomrule
 \end{tabular}
 \end{table}
-The 42 test samples cover about 7 hours. The development and test sets
-plus the 5-sample embargo account for all 282 samples.
+The development period runs from 26 November 16:20 to 29 November 16:40 UTC
+(about 72 hours). The 77 test samples cover about 13 hours, from the European
+evening through the night, when few articles are published. The development set, the test set and the
+5-sample embargo account for all 517 samples.
 
-\UPDATE{Final counts, dev and test periods (from \code{report.json}, key \code{samples}), and a target distribution table (key \code{target_stats}: mean, std, min, quartiles, max).}
+\UPDATE{Article count and the share scored by Gemini (\code{cryptosent stats}), and a target distribution table (\code{report.json}, key \code{target_stats}).}
 
 \section{Model Selection}
-Among ridge, random forest, gradient boosting and LightGBM, the
-\textbf{random forest} had the lowest walk-forward validation MAE and was
-selected.
-
-\UPDATE{Add a table of mean $\pm$ std CV MAE, $R^2$ and direction accuracy per model (report section ``Walk-forward CV'') and confirm the selected model.}
-
-\section{Ablation Study}\label{sec:results}
-Table~\ref{tab:ablation} is the central result: the same model, split and
-preprocessing, with different feature sets.
+Among ridge regression, random forest, gradient boosting and LightGBM, the
+\textbf{random forest} had the lowest mean walk-forward validation MAE on the
+development period and was selected. Table~\ref{tab:models} shows how all four
+models did on the test period with technical and news features.
 
 \begin{table}[H]
 \centering
-\caption{Held-out test results of the random forest by feature set (first run, $n=42$)}
-\label{tab:ablation}
-\begin{tabular}{lcccc}
+\caption{Test results of every model on technical + news features ($n=77$)}
+\label{tab:models}
+\begin{tabular}{lccccc}
   \toprule
-  \textbf{Feature set} & \textbf{Features} & \textbf{Direction acc.} & \textbf{IC} & $\mathbf{R^2}$ \\
+  \textbf{Model} & \textbf{MAE} & \textbf{RMSE} & $\mathbf{R^2}$ & \textbf{Dir.\ acc.} & \textbf{IC} \\
   \midrule
-  Technical only        & 21 & \prelim{52\%} & \prelim{0.11} & \prelim{$\approx 0$} \\
-  News only             & 31 & \prelim{TBD}  & \prelim{TBD}  & \prelim{TBD} \\
-  Technical + news      & 52 & \prelim{$\approx$62\%} & \prelim{$\approx$0.30} & \prelim{$\approx 0$} \\
-  All + time            & 56 & \prelim{67\%} & \prelim{$\approx$0.38} & \prelim{$\approx 0$} \\
+  Random forest (selected) & 0.1806 & 0.2688 & $-0.036$ & 44.2\% & $-0.160$ \\
+  Ridge                    & 0.1898 & 0.2749 & $-0.084$ & 41.6\% & $-0.242$ \\
+  Gradient boosting        & 0.2062 & 0.2894 & $-0.201$ & 51.9\% & $-0.072$ \\
+  LightGBM                 & 0.1906 & 0.2789 & $-0.115$ & 51.9\% & $-0.076$ \\
+  \bottomrule
+\end{tabular}
+\end{table}
+The random forest also had the lowest test MAE, so the selection was
+consistent. The two boosting models reached a direction accuracy of 51.9\%
+(40 of 77), but with larger errors and a negative IC.
+
+\UPDATE{Optional: add the walk-forward CV table (mean $\pm$ std of MAE, $R^2$ and direction accuracy per model) from the ``Walk-forward CV'' section of \code{report.md}.}
+
+\section{Ablation Study}\label{sec:results}
+Table~\ref{tab:ablation} is the central result: the selected random forest,
+with the same split and preprocessing, trained on four feature sets.
+
+\begin{table}[H]
+\centering
+\caption{Held-out test results of the random forest by feature set ($n=77$)}
+\label{tab:ablation}
+\begin{tabular}{lcccccc}
+  \toprule
+  \textbf{Feature set} & \textbf{Feat.} & \textbf{MAE} & \textbf{RMSE} & $\mathbf{R^2}$ & \textbf{Dir.\ acc.} & \textbf{IC} \\
   \midrule
-  Baseline: no change   & 0  & --            & --            & \prelim{TBD} \\
-  Baseline: AR(1)       & 1  & \prelim{TBD}  & \prelim{TBD}  & \prelim{TBD} \\
+  Technical only   & 21 & 0.1815 & 0.2687 & $-0.035$ & 44.2\% & $-0.129$ \\
+  News only        & 31 & 0.1813 & 0.2689 & $-0.037$ & 49.4\% & $-0.139$ \\
+  Technical + news & 52 & 0.1806 & 0.2688 & $-0.036$ & 44.2\% & $-0.160$ \\
+  All + time       & 56 & 0.1797 & 0.2675 & $-0.026$ & 46.8\% & $-0.100$ \\
   \bottomrule
 \end{tabular}
 \end{table}
 
-\UPDATE{Fill in every cell from the final \code{report.md} (table ``Held-out test set''), add MAE and RMSE columns if space allows, and add the other models on \code{technical_plus_news} as extra rows.}
+\UPDATE{Add the naive baselines (no change, train mean, AR(1), momentum) from the ``Held-out test set'' table of \code{report.md} as extra rows.}
 
-\paragraph{Interpretation.} Technical features alone are no better than a
-coin flip, as expected for 10-minute Bitcoin returns. Adding news features
-raised direction accuracy by about 10 percentage points and tripled the
-information coefficient. Adding calendar features helped further, which is
-plausible because news volume and market activity both follow US and
-European working hours. The IC of 0.30--0.38 is high by the standards of
-quantitative finance, where an IC of 0.05--0.10 is considered useful
-\citep{grinold2000active}, and this alone suggests caution with a sample this
-small.
+\paragraph{Interpretation.} At the 10-minute horizon, none of the feature
+sets has predictive skill on the test period. Direction accuracy is between
+44\% and 49\%, below a coin flip in every case. The information coefficient is
+negative for every set, so higher predictions went slightly more often with
+lower outcomes. $R^2$ is about $-0.03$, meaning every model did a little
+worse than predicting the test-period mean. Adding news features did not
+help: technical plus news has the same direction accuracy as technical only
+(44.2\%) and a slightly more negative IC. Calendar features gave the smallest
+errors, but the improvement is in the third decimal place. The four feature
+sets give almost identical MAE and RMSE because the random forest predicts
+values close to the training mean. Its errors are therefore driven by
+the size of the real moves, not by the features.
 
-$R^2$ stayed near zero for every feature set. This does not contradict the
-direction results: the random forest with large leaves shrinks its
-predictions towards the mean, so the predicted magnitudes are small compared
-with real moves. The model's information is in the sign and ranking of the
-predictions, not in their size.
+\paragraph{Statistical uncertainty.} With 77 test samples, the standard error
+of a direction accuracy around 50\% is about 5.7 percentage points. The 95\%
+Wilson confidence intervals are 34--55\% for technical only and technical plus
+news (34/77), 39--60\% for news only (38/77) and 36--58\% for all with time
+(36/77). Every interval contains 50\%, and a two-sided binomial test against
+50\% gives $p \ge 0.36$ for all four sets. The results below 50\% are therefore
+consistent with chance and do not show an inverse signal. The same holds for
+the IC: for $n=77$, an IC of $-0.16$ has a $t$-statistic of about $-1.4$, which
+is not significant. The only nominally significant value is the ridge model's
+IC of $-0.24$ ($t \approx -2.2$), which reflects a relationship learnt during
+development that reversed in the test period, not a usable signal.
 
-\paragraph{Statistical uncertainty.} With 42 test samples the standard error
-of a direction accuracy near 60\% is about 7.5 percentage points. Assuming all
-42 targets were non-zero, the 95\% Wilson confidence intervals are about
-38--67\% for technical only (22/42), 47--75\% for technical plus news
-(26/42), and 52--79\% for all with time (28/42). A one-sided binomial test
-against 50\% gives $p \approx 0.08$ for technical plus news and
-$p \approx 0.02$ for all with time. Only the last result is nominally
-significant, and the three rows are evaluated on the same 42 windows, so
-their differences are correlated. The results support the hypothesis that
-news carries information, but they need the longer final collection period
-to be confirmed.
-
-\UPDATE{Recompute these intervals and $p$-values with the final test size and accuracies (exclude zero-return samples from $n$).}
+\paragraph{The first run as a warning.} A first run on 28 November, with 282
+samples and only 42 test samples, appeared to show that news helped: direction
+accuracy rose from 52\% (technical only) to about 62\% (technical plus news)
+and 67\% (all with time), and the IC rose from 0.11 to 0.30--0.38. With more
+data and a different test period, these gains disappeared. A difference of four
+or five correctly signed windows out of 42 is within the noise of a test set
+that small. This shows why a single short holdout, even one that is leak-free,
+should not be trusted on its own.
 
 \section{Sanity Checks}
 \begin{table}[H]
 \centering
-\caption{Methodological validation (first run)}
+\caption{Methodological validation}
 \label{tab:sanity}
 \begin{tabular}{llc}
   \toprule
   \textbf{Check} & \textbf{Metric} & \textbf{Result} \\
   \midrule
-  Leakage audit & violations / samples audited & \prelim{0 / 282} \\
+  Leakage audit & violations / samples audited & 0 / 517 \\
   Target autocorrelation & $\rho_1, \rho_2, \rho_3$ & \prelim{TBD} \\
   Permutation test & test $R^2$ with shuffled training target & \prelim{TBD} \\
   Memorisation & training $R^2$ of the selected model & \prelim{TBD} \\
   \bottomrule
 \end{tabular}
 \end{table}
-Training stops when the audit finds a violation, so a completed run
-implies zero violations.
+Training stops when the audit finds a violation, so the completed run implies
+zero violations.
 
-\UPDATE{Fill in from the ``Sanity checks'' section of \code{report.md}. Expect $|\rho_k|$ small, permutation $R^2 \le 0$ and training $R^2$ well below 1.}
+\UPDATE{Fill in from the ``Sanity checks'' section of \code{report.md}.}
 
 \section{Feature Importance}
-\UPDATE{Add the top 10--15 features of the final model (\code{report.json}, key \code{feature_importance}) as a table and comment on whether sentiment-direction features (\code{sent_market}, \code{sent_decay}, label shares) or attention features (article counts, word counts) dominate. If counting features dominate, news volume may predict volatility more than direction.}
+\UPDATE{Add the top 10--15 features of the final model (\code{report.md}, ``Top features'') as a table, with one sentence on whether price, sentiment or attention features rank highest. With no test skill, the ranking only shows what the model relied on during training.}
 
 \section{Practical Validation}
 A simple fee-aware rule was tested on the test period: go long if the
 prediction exceeds the round-trip fee (0.2\%, i.e.\ 0.1\% per side), short if
 it is below $-0.2\%$, and stay flat otherwise, using non-overlapping trades.
-The rule made \prelim{0} trades, while buy-and-hold lost
-\prelim{0.6\%} over the same hours. The reason is structural: predicted
-10-minute moves are much smaller than 0.2\%, so no prediction clears the
-cost threshold. The model therefore has no demonstrated economic value at this
-horizon, and we treat trading performance as a limitation rather than a
-result.
+The rule made 0 trades in 77 periods, while buy-and-hold gained 0.28\% over the
+same hours. The reason is structural: predicted 10-minute moves are much
+smaller than 0.2\%, so no prediction clears the cost threshold. Given the
+results above, trading on the predictions would not have been profitable even
+without fees.
 
 \section{Dashboard}
 Figure~\ref{fig:dashboard} shows the FastAPI dashboard, which displays the
@@ -810,29 +830,28 @@ and the live predictions.
   \label{fig:dashboard}
 \end{figure}
 
-\UPDATE{Replace with a screenshot of the final dashboard (without the backtest table) if it has changed.}
-
 \section{Limitations}\label{sec:limitations}
 \begin{enumerate}
   \item \textbf{Short collection period.} Live collection started on 26
-        November 2026, so the first run had \prelim{282} samples and a
-        \prelim{7-hour} test period covering a single market regime.
-  \item \textbf{Small test set.} Direction accuracies differ by a few
-        correctly signed windows and their confidence intervals overlap.
-  \item \textbf{No economic validation.} The fee-aware rule made no trades;
-        transaction costs exceed the predicted moves at this horizon.
+        November 2026, so the final run had 517 samples (about 3.5 days) and
+        a 13-hour test period, mostly outside European and US working hours,
+        covering a single market regime.
+  \item \textbf{Small test set.} With 77 test samples, only effects larger than
+        about 11 percentage points of direction accuracy could be detected
+        reliably. A small real effect of news would be missed.
+  \item \textbf{Short horizon.} News is likely to move prices over tens of
+        minutes to hours. A 10-minute target with a 10-minute lag may be too
+        short, and its noise too large, for the signal to show.
   \item \textbf{Single asset and source mix.} Results cover BTC/USDT on Binance
         and a particular set of English-language feeds, which changed during
         the first days as broken feeds were replaced.
   \item \textbf{LLM dependence.} Scores depend on one model version and prompt.
         The free tier imposes rate limits, and a retired model would change the
         scores.
-  \item \textbf{Volume versus direction.} News volume follows working hours,
-        so part of the news and time effect may be a time-of-day effect on
-        volatility rather than sentiment direction.
+  \item \textbf{Uneven news flow.} News volume follows US and European working
+        hours, while most of the test period fell outside those hours, when few
+        articles arrive and the news features are often zero.
 \end{enumerate}
-
-\UPDATE{Revise items 1 and 2 with the final period and sample sizes.}
 
 % =====================================================================
 \chapter{Conclusion}\label{ch:conclusion}
@@ -850,23 +869,26 @@ and the live predictions.
   \item \textbf{Leakage-safe evaluation.} An enforced 10-minute lag, a per-row
         audit, in-fold preprocessing, embargoed walk-forward validation and a
         single final holdout.
-  \item \textbf{A first empirical answer.} On the first run, news features
-        raised direction accuracy from \prelim{52\%} to \prelim{about 62\%}
-        (\prelim{67\%} with time features) and the IC from \prelim{0.11} to
-        \prelim{0.30--0.38}, with $R^2$ near zero.
+  \item \textbf{A clear empirical answer.} On 517 samples, news sentiment did
+        not improve 10-minute Bitcoin predictions. Direction accuracy stayed
+        between 44\% and 49\%, the IC was negative for every feature set, and
+        $R^2$ was about $-0.03$.
 \end{itemize}
 
 \section{Critical Limitations}
-The test set is small and covers one short period, the gains are not yet
-statistically robust, and no profitable trading rule was found after
-fees. See Section~\ref{sec:limitations}.
+The data covers only three and a half days, the test set is 77 samples from
+one period that was mostly outside working hours, and the 10-minute horizon may be too short for
+news to show. The negative result applies to this setting, not to news
+sentiment in general. See Section~\ref{sec:limitations}.
 
 \section{Future Work}
 \begin{itemize}
   \item Continue live collection for several weeks and evaluate on several
-        non-overlapping test periods.
-  \item Test longer horizons (e.g.\ \code{WINDOW_PRED_MIN=60}), where news
-        effects are usually easier to detect and costs matter less.
+        non-overlapping test periods, including working hours.
+  \item Test longer horizons, for example a 60-minute prediction window,
+        where news effects are usually easier to detect and trading costs
+        matter less. The pipeline supports this through a single setting
+        (\code{WINDOW_PRED_MIN}).
   \item Separate sentiment direction from attention with ablations that use
         only counts or only scores.
   \item Compare Gemini with FinBERT \citep{araci2019finbert} and the lexicon on
@@ -875,14 +897,13 @@ fees. See Section~\ref{sec:limitations}.
 \end{itemize}
 
 \section{Final Remarks}
-The main lesson of this project is methodological. A pipeline that looks
-very accurate can be measuring leakage, while a leakage-safe pipeline on
-real 10-minute data gives modest, uncertain results. Our system makes the
-honest version of the experiment easy to run and to repeat, and its first
-results suggest that news sentiment carries some directional information
-about short-term Bitcoin moves.
-
-\UPDATE{Revise the last sentence after the final retrain if the conclusion changes.}
+The main result of this project is a negative one, and it is honest. A
+leakage-safe pipeline on real data found no evidence that news sentiment
+predicts the next 10-minute Bitcoin move, which is consistent with how
+efficient the market is at this horizon \citep{fama1970efficient}. The first,
+smaller run looked promising, and the larger run showed that its gains were
+noise. The system makes this experiment easy to repeat with more data and
+longer horizons, which is where news is most likely to matter.
 
 % =====================================================================
 \appendix
