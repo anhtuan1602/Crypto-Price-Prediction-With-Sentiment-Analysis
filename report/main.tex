@@ -127,7 +127,7 @@
 \chapter*{Abstract}
 \addcontentsline{toc}{chapter}{Abstract}
 
-We present an end-to-end web mining system that collects cryptocurrency news
+This report presents an end-to-end web mining system that collects cryptocurrency news
 in real time, scores every article with a large language model (LLM), and
 uses the aggregated sentiment together with technical indicators to predict
 the Bitcoin (BTC) price change over a 10-minute window. Full article text is
@@ -153,7 +153,7 @@ differs significantly from chance on 77 test samples, and every model had a
 larger error than simply predicting no change. A fee-aware trading
 rule made no trades, because predicted moves never exceeded the 0.2\%
 round-trip cost. An earlier, smaller run had suggested large gains from news,
-which did not hold up with more data. We present the system as a sound,
+which did not hold up with more data. The system is presented as a sound,
 reproducible framework for testing the news-sentiment hypothesis. Its first
 answer is negative for 10-minute Bitcoin returns, and longer horizons remain
 to be tested.
@@ -164,25 +164,6 @@ to be tested.
 
 \clearpage
 \pagenumbering{arabic}
-
-% =====================================================================
-\chapter{Author Contribution}\label{ch:members}
-% =====================================================================
-
-This project was carried out by a single author, GP, who did all of the
-work described in this report:
-\begin{itemize}
-  \item \textbf{Infrastructure:} system architecture and the Docker Compose
-        stack (Kafka, MongoDB, Airflow, MLflow, FastAPI).
-  \item \textbf{Data acquisition and preprocessing:} the CoinMarketCap
-        crawler, the RSS collector and feed health checks, full-text
-        extraction, deduplication and the Binance price backfill.
-  \item \textbf{Sentiment and modelling:} Gemini sentiment scoring, NLP
-        features, the leakage-safe dataset builder, the model zoo and the
-        walk-forward evaluation.
-  \item \textbf{Evaluation and documentation:} experiments, the ablation
-        study, sanity checks, the dashboard, the test suite and this report.
-\end{itemize}
 
 % =====================================================================
 \chapter{Introduction and Problem Definition}\label{ch:intro}
@@ -280,23 +261,23 @@ relationship between price and search or Wikipedia attention, and
 \citet{garcia2015social} showed that social-media signals could drive
 profitable trading rules at daily frequency. \citet{abraham2018cryptocurrency}
 found tweet volume to be a stronger predictor than tweet polarity, a pattern
-we also look for in our feature importances.
+that is also examined in this project's feature importances.
 
 \paragraph{From lexicons to language models.} Early financial sentiment
 relied on dictionaries. General lexicons misclassify financial language, which
 led to domain lexicons such as \citet{loughran2011liability}. VADER
 \citep{hutto2014vader} is a rule-based method tuned for short social text and
-is the basis of our offline fallback. Transformer models such as FinBERT
+is the basis of the offline fallback used here. Transformer models such as FinBERT
 \citep{araci2019finbert} improved accuracy further, and recent work shows that
 general-purpose LLMs can extract return-relevant signals from headlines with
-zero-shot prompts \citep{lopezlira2023chatgpt}. We follow that direction with
+zero-shot prompts \citep{lopezlira2023chatgpt}. This project follows that direction with
 Gemini.
 
 \paragraph{Evaluation of financial models.} Financial time series are
 non-stationary and serially dependent. Random train-test splits, overlapping
 labels and preprocessing fitted on all data leak information and inflate
 results. \citet{lopezdeprado2018advances} recommends purged, embargoed
-cross-validation, which we adopt. We also report the information coefficient
+cross-validation, which is adopted here. The information coefficient is also reported
 (rank correlation between prediction and outcome), a standard measure of
 forecasting skill in quantitative finance \citep{grinold2000active}.
 
@@ -305,8 +286,8 @@ forecasting skill in quantitative finance \citep{grinold2000active}.
 news contain information about the next 10-minute Bitcoin price change that
 is not already in the price history?
 
-\paragraph{Temporal structure.} For each decision time $t$ we define three
-periods:
+\paragraph{Temporal structure.} For each decision time $t$, three periods
+are defined:
 \begin{enumerate}
   \item Observation window $\Wobs = [t-\dobs,\, t)$, with $\dobs = 30$ min:
         news articles and candles used as features.
@@ -359,7 +340,7 @@ For example, articles with $(s,c)$ equal to $(0.85, 0.95)$, $(-0.30, 0.25)$
 and $(0, 0.90)$ give $S_{\mathrm{market}} = 0.733/2.10 = 0.349$, while the
 plain mean is $0.183$: the confident regulatory headline dominates.
 
-We add a recency-weighted variant with a 10-minute half-life, so that the
+A recency-weighted variant with a 10-minute half-life is also used, so that the
 newest news counts most:
 \begin{equation}
   S_{\mathrm{decay}}(t) = \frac{\sum_i w_i c_i s_i}{\sum_i w_i c_i},
@@ -370,7 +351,7 @@ newest news counts most:
 The core seven-dimensional sentiment vector
 $[N, \bar{s}, \sigma_s, \max s, \min s, N_{\mathrm{manip}}, \bar{c}]$ captures
 attention, direction, disagreement, extremes, manipulation risk and quality.
-We extend it with $S_{\mathrm{market}}$, $S_{\mathrm{decay}}$, the share of
+It is extended with $S_{\mathrm{market}}$, $S_{\mathrm{decay}}$, the share of
 each label, a news-velocity measure (share of the window's articles that
 arrived in its last 10 minutes) and 6-hour context (article count and mean
 score). Together with 15 NLP aggregates, 21 technical indicators and 4
@@ -381,10 +362,10 @@ The target is the percentage price change over the prediction window,
 \begin{equation}
   Y_t = \frac{P(t+\dlag+\dpred) - P(t+\dlag)}{P(t+\dlag)} \times 100,
 \end{equation}
-where $P(T)$ is the close of the 1-minute candle ending at $T$. We learn
-$\hat{Y}_t = f(\mathbf{x}_t)$ on a training period and evaluate on a later,
-disjoint test period. Since only the sign matters for a long/short decision,
-we report direction accuracy and the information coefficient next to
+where $P(T)$ is the close of the 1-minute candle ending at $T$. The model
+$\hat{Y}_t = f(\mathbf{x}_t)$ is learnt on a training period and evaluated on a
+later, disjoint test period. Since only the sign matters for a long/short decision,
+direction accuracy and the information coefficient are reported next to
 regression errors.
 
 % =====================================================================
@@ -477,8 +458,8 @@ WSL2 with 8\,GB assigned.
 endpoint and falls back to parsing the HTML page when the endpoint changes.
 It runs every 10 minutes.
 
-\paragraph{RSS feeds.} To increase volume and source diversity we added 30
-keyless RSS feeds from crypto outlets, including CoinDesk, Cointelegraph,
+\paragraph{RSS feeds.} To increase volume and source diversity, 30
+keyless RSS feeds were added from crypto outlets, including CoinDesk, Cointelegraph,
 Decrypt, Bitcoin Magazine, The Block, CryptoSlate, Bitcoinist and
 BeInCrypto. The full list is in the repository file
 \code{collectors/rss.py}. Feeds
@@ -506,8 +487,8 @@ for volume, and samples whose observation window is more than 20\% filled
 are dropped.
 
 \subsection{Why Live Collection Instead of a News History}\label{sec:history}
-A longer history would give far more samples, so we evaluated three
-historical sources:
+A longer history would give far more samples, so three historical
+sources were evaluated:
 \begin{itemize}
   \item \textbf{CryptoCompare / CoinDesk Data} offered article text with a
         long history, but its free tier ended in May 2026.
@@ -516,7 +497,7 @@ historical sources:
         saw an article (often 15--60 minutes late).
   \item \textbf{Paid archives} were outside the project budget.
 \end{itemize}
-On 26 November 2026 we therefore decided to collect full articles live. The trade-off is a short sample period
+On 26 November 2026 it was therefore decided to collect full articles live. The trade-off is a short sample period
 (Section~\ref{sec:limitations}). The code still supports a GDELT backfill
 for future work.
 
@@ -586,7 +567,7 @@ once. After that, volume settled at
 about 400 articles a day.
 
 \subsection{NLP Features}
-For each article we also compute 15 NLP features with NLTK
+For each article, 15 NLP features are also computed with NLTK
 \citep{bird2009nltk}: positive and negative word ratios and a compound
 polarity score; word and sentence counts, average sentence length and
 vocabulary richness; exclamation and question marks; counts of Bitcoin
