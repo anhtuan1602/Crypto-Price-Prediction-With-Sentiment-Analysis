@@ -20,7 +20,7 @@ from .collectors import (
     fetch_full_text,
 )
 from .config import Settings
-from .features import TARGET, build_dataset
+from .features import TARGET, build_dataset, crawler_covered
 from .models.train import ExperimentConfig, fit_final, log_mlflow, run_experiment, save_outputs
 from .sentiment import LexiconSentimentAgent, build_agent, enrich_documents
 from .storage import Store
@@ -78,6 +78,7 @@ def article_stats(store: Store, hours: int = 24) -> dict[str, Any]:
 def crawl_news(settings: Settings, store: Store, publish: bool = True) -> dict[str, int]:
     """Run all live news collectors once. New articles go to MongoDB and, when
     Kafka is configured, to the raw topic for the sentiment consumer."""
+    started = datetime.now(timezone.utc)
     articles = []
     stats: dict[str, int] = {}
     for collector in build_news_collectors(settings):
@@ -89,6 +90,10 @@ def crawl_news(settings: Settings, store: Store, publish: bool = True) -> dict[s
         stats[collector.name] = len(batch)
         articles.extend(batch)
     articles = dedupe(articles)
+    try:  # heartbeat: lets training tell "no news" apart from "crawler was down"
+        store.record_crawl_runs([started])
+    except Exception:  # noqa: BLE001
+        log.exception("Could not record the crawl heartbeat")
     known: set[str] = set()
     ids = [a.article_id for a in articles]
     if hasattr(store, "db"):
@@ -276,6 +281,32 @@ def load_dataset(settings: Settings, store: Store, days: int | None = None, incl
     return ds
 
 
+def drop_crawler_outages(settings: Settings, store: Store, ds) -> dict[str, Any]:
+    """Remove decision times when the news crawler was not running (stack
+    stopped, PC asleep). Their news features would read as "no news" when the
+    data is simply missing. Does nothing if no crawler heartbeats exist."""
+    runs = store.get_crawl_runs()
+    info: dict[str, Any] = {"crawl_runs": int(len(runs)), "rows_before": int(len(ds.frame))}
+    if len(runs) == 0 or ds.frame.empty:
+        info.update(applied=False, rows_dropped=0)
+        return info
+    keep = crawler_covered(ds.frame.index, runs, settings.windows.obs)
+    ds.frame = ds.frame[keep]
+    info.update(applied=True, rows_dropped=int((~keep).sum()), rows_after=int(len(ds.frame)))
+    log.info("crawler coverage: dropped %d of %d decision times with the crawler down",
+             info["rows_dropped"], info["rows_before"])
+    return info
+
+
+def import_crawl_runs_from_airflow(store: Store, dag_id: str = "cmc_news_10m") -> int:
+    """Copy past crawler run start times from the Airflow metadata DB into the
+    store (for runs made before heartbeats were recorded)."""
+    from airflow.models import DagRun
+
+    times = [r.start_date for r in DagRun.find(dag_id=dag_id) if r.start_date is not None]
+    return store.record_crawl_runs(times)
+
+
 MIN_TRAIN_SAMPLES = 200  # about 33 hours of 10-minute decision times
 
 
@@ -286,6 +317,7 @@ class NotEnoughData(ValueError):
 def train(settings: Settings, store: Store, days: int | None = None, models: list[str] | None = None) -> dict[str, Any]:
     start = training_start(settings, store, days)
     ds = load_dataset(settings, store, start=start)
+    coverage = drop_crawler_outages(settings, store, ds)
     labelled = int(ds.frame[TARGET].notna().sum()) if TARGET in ds.frame else 0
     log.info("train: %d labelled samples from %s (TRAIN_START=%s)", labelled, start, settings.train_start)
     if labelled < MIN_TRAIN_SAMPLES:
@@ -297,6 +329,7 @@ def train(settings: Settings, store: Store, days: int | None = None, models: lis
     if models:
         cfg.models = models
     report = run_experiment(ds, cfg)
+    report["crawler_coverage"] = coverage
     final = fit_final(ds, report["best_model"], cfg)
     paths = save_outputs(report, final, Path(settings.artifacts_dir))
     summary = {
@@ -305,6 +338,7 @@ def train(settings: Settings, store: Store, days: int | None = None, models: lis
         "test_baselines": report["test_baselines"],
         "backtest": report["backtest"],
         "samples": report["samples"],
+        "crawler_coverage": coverage,
         "windows": report["windows"],
         "feature_importance": report["feature_importance"],
         "sanity": {k: v for k, v in report["sanity"].items() if k != "timestamp_audit"},

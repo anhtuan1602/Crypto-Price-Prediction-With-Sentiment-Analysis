@@ -127,6 +127,34 @@ def build_dataset(
     return Dataset(df, windows)
 
 
+def crawler_covered(times: pd.DatetimeIndex, crawl_runs: pd.DatetimeIndex, window_min: int,
+                    max_gap_min: int = 20) -> np.ndarray:
+    """True where the news crawler was running through ``[t - window, t]``.
+
+    ``crawl_runs`` are the start times of crawler runs (one every 10 minutes
+    while the stack is up). A gap longer than ``max_gap_min`` between two runs
+    means the crawler was down: decision times whose window touches the gap
+    would show "no news" that is really missing data, so they are marked
+    False. Only past run times are used, so this cannot leak the future."""
+    times = pd.DatetimeIndex(times)
+    covered = np.ones(len(times), dtype=bool)
+    if len(times) == 0:
+        return covered
+    runs = pd.DatetimeIndex(crawl_runs).sort_values().unique()
+    if len(runs) == 0:
+        return ~covered
+    window = pd.Timedelta(minutes=window_min)
+    max_gap = pd.Timedelta(minutes=max_gap_min)
+    lo = times - window
+    covered &= np.asarray(lo >= runs[0])
+    covered &= np.asarray(times <= runs[-1] + max_gap)
+    gaps = runs[1:] - runs[:-1]
+    for i in np.flatnonzero(gaps > max_gap):
+        down_from, down_to = runs[i], runs[i + 1]
+        covered &= ~np.asarray((lo < down_to) & (times > down_from))
+    return covered
+
+
 class LeakageError(AssertionError):
     pass
 

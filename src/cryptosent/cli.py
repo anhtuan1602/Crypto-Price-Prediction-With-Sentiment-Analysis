@@ -36,6 +36,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--days", type=int, default=None)
     p.add_argument("--models", nargs="*", default=None)
     sub.add_parser("predict", help="predict recent decision times")
+    sub.add_parser("import-crawl-runs", help="copy past crawler run times from Airflow (run in an Airflow container)")
     sub.add_parser("consume", help="run the Kafka sentiment consumer (long-running)")
     p = sub.add_parser("demo", help="offline end-to-end run on synthetic data")
     p.add_argument("--days", type=int, default=30)
@@ -90,6 +91,8 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "train":
         report = pipeline.train(settings, store, args.days, args.models)
         result = {"best_model": report["best_model"], "test": report["test"], "backtest": report["backtest"]["cost_aware"]}
+    elif args.command == "import-crawl-runs":
+        result = {"imported": pipeline.import_crawl_runs_from_airflow(store)}
     elif args.command == "predict":
         result = {"predictions": len(pipeline.predict_latest(settings, store))}
     elif args.command == "consume":

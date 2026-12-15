@@ -41,6 +41,8 @@ class Store(Protocol):
     def get_predictions(self, limit: int = 500) -> list[dict[str, Any]]: ...
     def save_model_run(self, run: dict[str, Any]) -> None: ...
     def latest_model_run(self) -> dict[str, Any] | None: ...
+    def record_crawl_runs(self, times: Iterable[datetime]) -> int: ...
+    def get_crawl_runs(self) -> pd.DatetimeIndex: ...
 
 
 def _json_default(value: Any) -> Any:
@@ -89,6 +91,7 @@ class LocalStore:
         self._prices_path = self.root / "prices.csv"
         self._pred_path = self.root / "predictions.json"
         self._runs_path = self.root / "model_runs.json"
+        self._crawls_path = self.root / "crawl_runs.json"
 
     # -- helpers ---------------------------------------------------------
     def _load(self, path: Path, default: Any) -> Any:
@@ -194,6 +197,17 @@ class LocalStore:
         runs = self._load(self._runs_path, [])
         return runs[-1] if runs else None
 
+    # -- crawler heartbeats ------------------------------------------------
+    def record_crawl_runs(self, times: Iterable[datetime]) -> int:
+        data = set(self._load(self._crawls_path, []))
+        before = len(data)
+        data |= {to_utc(t).isoformat() for t in times}
+        self._dump(self._crawls_path, sorted(data))
+        return len(data) - before
+
+    def get_crawl_runs(self) -> pd.DatetimeIndex:
+        return pd.DatetimeIndex(pd.to_datetime(self._load(self._crawls_path, []), utc=True)).sort_values()
+
 
 class MongoStore:
     def __init__(self, uri: str, db: str = "cryptosent"):
@@ -286,6 +300,19 @@ class MongoStore:
 
     def latest_model_run(self) -> dict[str, Any] | None:
         return self.db.model_runs.find_one({}, {"_id": 0}, sort=[("created_at", -1)])
+
+    # -- crawler heartbeats ------------------------------------------------
+    def record_crawl_runs(self, times: Iterable[datetime]) -> int:
+        from pymongo import UpdateOne
+
+        ops = [UpdateOne({"_id": to_utc(t)}, {"$setOnInsert": {"_id": to_utc(t)}}, upsert=True) for t in times]
+        if not ops:
+            return 0
+        return self.db.crawl_runs.bulk_write(ops, ordered=False).upserted_count
+
+    def get_crawl_runs(self) -> pd.DatetimeIndex:
+        times = [d["_id"] for d in self.db.crawl_runs.find({}, {"_id": 1}).sort("_id", 1)]
+        return pd.DatetimeIndex(pd.to_datetime(times, utc=True))
 
 
 def get_store(settings) -> Store:
