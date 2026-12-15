@@ -96,3 +96,38 @@ def test_gaps_are_dropped():
     c = c.drop(c.index[400:600])  # 200-minute exchange outage
     ds = build_dataset(c, articles([], []), W)
     assert ds.frame["filled_ratio"].max() <= 0.2
+
+
+def test_crawler_covered_drops_outage_windows():
+    import pandas as pd
+
+    from cryptosent.features import crawler_covered
+
+    runs = pd.date_range("2026-01-01 00:00", "2026-01-01 03:00", freq="10min", tz="UTC")
+    runs = runs[(runs < "2026-01-01 01:00") | (runs >= "2026-01-01 02:00")]  # crawler down 01:00-02:00
+    times = pd.DatetimeIndex(["2026-01-01 00:20", "2026-01-01 00:50", "2026-01-01 01:30",
+                              "2026-01-01 02:10", "2026-01-01 02:40", "2026-01-01 05:00"], tz="UTC")
+    covered = crawler_covered(times, runs, window_min=30)
+    # 00:20 window starts before the first run; 01:30 and 02:10 touch the outage; 05:00 is after the last run
+    assert covered.tolist() == [False, True, False, False, True, False]
+
+
+def test_crawler_covered_without_runs_marks_nothing_covered():
+    import pandas as pd
+
+    from cryptosent.features import crawler_covered
+
+    times = pd.date_range("2026-01-01", periods=3, freq="10min", tz="UTC")
+    assert not crawler_covered(times, pd.DatetimeIndex([], tz="UTC"), 30).any()
+
+
+def test_local_store_crawl_runs_roundtrip(tmp_path):
+    from datetime import datetime, timezone
+
+    from cryptosent.storage import LocalStore
+
+    store = LocalStore(tmp_path)
+    t = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    assert store.record_crawl_runs([t, t]) == 1
+    assert store.record_crawl_runs([t]) == 0
+    assert len(store.get_crawl_runs()) == 1
